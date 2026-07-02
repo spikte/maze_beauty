@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <time.h>
+#include <string.h>
 
 /* Datastructure */
 
@@ -674,20 +675,19 @@ void push_node(maze_state_t* maze_state, int x, int y) {
 int main(void) {
     srand(time(NULL));
 
-    vi2d_t cell_dims = {10, 10};
-    int wall_thickness = 5;
+    vi2d_t cell_dims = {2, 2};
+    int wall_thickness = 4;
     int screen_width = 1920;
     int screen_height = 1080;
     vi2d_t maze_dims = {
         screen_width / (cell_dims.x + wall_thickness) - 2 * wall_thickness,
         screen_height / (cell_dims.y + wall_thickness) - 2 * wall_thickness
     };
-    printf("MAZE DIMS: (%d, %d)\n", maze_dims.x, maze_dims.y);
-    Color color1 = GetColor(0xFFE1BBFF);
-    Color color2 = GetColor(0xAA1C41FF);
+    Color color1 = GetColor(0x1A312CFF);
+    Color color2 = GetColor(0xEFEABBFF);
     Color bg_color = BLACK;
-    int alg_treshold = 8000;
-    bool display_build = true;
+    int alg_treshold = 30000;
+    bool display_build = false;
     // Maze data
     maze_state_t maze_state;
     maze_state_init(&maze_state, maze_dims.x, maze_dims.y);
@@ -722,15 +722,15 @@ int main(void) {
     if(!display_build) {
         while(true) {
             if(i < alg_treshold) {
+                maze_state_gui.fg = ColorLerp(color2, color1, (i % alg_treshold) / (float)alg_treshold);
                 if(maze_state_gui_it_bfs(&maze_state_gui) != MAZE_OK)
                     break;
             }
             else {
+                maze_state_gui.fg = ColorLerp(color1, color2, 1);
                 if(maze_state_gui_it_dfs(&maze_state_gui) != MAZE_OK)
                     break;
             }
-            if(i == alg_treshold - 1)
-                maze_state_gui.fg = color2;
             i++;
         }
     }
@@ -745,12 +745,15 @@ int main(void) {
                 maze_state_gui_it_bfs(&maze_state_gui);
             else
                 maze_state_gui_it_dfs(&maze_state_gui);
-            if(i == alg_treshold - 1)
-                maze_state_gui.fg = color2;
+            maze_state_gui.fg = ColorLerp(color2, color1, (float)i / alg_treshold);
             i++;
         }
         draw_maze(&maze_state_gui);
         EndDrawing();
+        if(IsKeyPressed(KEY_S)) {
+            Image screen_shot = LoadImageFromScreen();
+            ExportImage(screen_shot, "maze.png");
+        }
     }
     maze_state_terminate(&maze_state);
     maze_gui_free(&maze_state_gui);
